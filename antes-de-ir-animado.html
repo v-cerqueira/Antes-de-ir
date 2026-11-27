@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151c1b">
+<title>Antes de ir — uma carta para vocês</title>
+<script>
+  // Antes de pintar: com JS os estados iniciais das animacoes valem; sem JS tudo fica visivel.
+  document.documentElement.classList.add("js");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+</script>
+<style>
+:root{
+  --bg:#151c1b; --paper:#f2ebdc; --gold:#cfae78; --gold-2:#e8cf9f; --ink:#ece5d7; --muted:#a6ada1;
+  --ease:cubic-bezier(.2,.8,.2,1); --out:cubic-bezier(.16,1,.3,1); --spring:cubic-bezier(.34,1.45,.55,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
+button,label{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,label:focus-within,a:focus-visible{outline:2px solid var(--gold);outline-offset:6px;border-radius:4px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.serif,h1,h2,blockquote{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+.eyebrow{font-size:11px;letter-spacing:.27em;text-transform:uppercase;color:var(--gold);line-height:1.8}
+
+/* grao do papel/filme (do exemplo original) */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.035;z-index:8;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}
+
+/* ---------- ambiente ---------- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:2}
+.ambient{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1;background:radial-gradient(ellipse at 50% 44%,#35433b88,transparent 60%)}
+.par{position:absolute;inset:0;will-change:transform}
+.orb{position:absolute;width:55vw;height:65vh;background:#b8955630;filter:blur(100px);border-radius:50%;left:-30vw;top:20%}
+.orb.two{left:auto;right:-30vw;top:0;background:#5e8c7930}
+.motion .orb{animation:light 18s ease-in-out infinite alternate}
+.motion .orb.two{animation-delay:-9s}
+.cursor-light{position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:1;
+  background:radial-gradient(circle,#cfae7817 0,#cfae7808 35%,transparent 62%);mix-blend-mode:screen;opacity:0;transition:opacity 1s ease;will-change:transform}
+.cursor-light.on{opacity:1}
+/* na leitura a luz fica bem mais fraca: nao pode virar mancha atras do texto */
+.lendo .cursor-light.on{opacity:.35}
+
+/* ---------- abertura ---------- */
+.topbar{position:absolute;top:30px;left:5vw;right:5vw;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.topbar span:last-child{font-size:11px;color:#b6bbb1;letter-spacing:.12em}
+.intro{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:115px 22px 50px;position:relative;overflow:hidden}
+.intro h1{font-size:clamp(50px,8vw,100px);line-height:1.02;letter-spacing:-.06em;margin:18px 0 13px}
+.intro h1 em{color:var(--gold);font-weight:400}
+.sub{font:italic clamp(15px,2vw,18px)/1.6 Georgia,serif;color:#bdc2b6;margin:0}
+.hint{font-size:11px;letter-spacing:.22em;color:#e0c9a1;margin:0 0 22px}
+.phones{display:flex;align-items:center;justify-content:center;gap:9px;color:#c7cabc;font-size:12px;line-height:1.6}
+.phones svg{width:17px;height:17px;flex-shrink:0}
+.secondary{font-size:11px;color:#a6ada1;padding:14px 10px;text-decoration:underline;text-underline-offset:5px;transition:color .2s ease}
+.secondary:hover{color:var(--ink)}
+.intro-footer{margin-top:26px;color:#a6ada1;font-size:9px;letter-spacing:.23em;text-transform:uppercase}
+
+/* entrada da abertura (fill "backwards": depois de entrar, o elemento volta a obedecer as transicoes) */
+.motion .in{animation:appear 1.4s var(--ease) var(--d,0s) backwards}
+.js:not(.motion) .in{animation:fade .8s ease var(--d,0s) backwards}
+.motion .envelope-wrap.in{animation:env-in 1.9s var(--out) var(--d,0s) backwards}
+.motion [data-anim=title] .ch{display:inline-block;animation:char-in 1.25s var(--out) calc(.35s + var(--i) * 55ms) backwards}
+.wd{display:inline-block;white-space:nowrap}
+.motion .hint{animation:appear 1.4s var(--ease) var(--d,0s) backwards,pulse 3s ease-in-out calc(var(--d,0s) + 1.4s) infinite}
+
+/* envelope */
+.envelope-wrap{margin:44px 0 26px;perspective:1400px;position:relative}
+.dive{transform-origin:50% 45%}
+.open{display:block;padding:32px 22px 18px;touch-action:manipulation;position:relative}
+.envelope-glow{position:absolute;left:50%;bottom:4px;width:120%;height:46%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse at center,#cfae7833,transparent 66%);pointer-events:none;transition:opacity 1.2s ease,transform 1.4s var(--out)}
+.motion .envelope-glow{animation:breathe 5.5s ease-in-out infinite}
+.tilt{transform-style:preserve-3d;will-change:transform}
+.press{transition:transform .16s var(--out)}
+.open:active .press{transform:scale(.97)}
+.envelope{width:clamp(240px,30vw,350px);aspect-ratio:1.6;position:relative;transform-style:preserve-3d;filter:drop-shadow(0 30px 25px #0006);transition:filter .5s ease}
+.motion .envelope{animation:float 6s ease-in-out infinite}
+.open:hover .envelope{filter:drop-shadow(0 38px 32px #0008)}
+.back{position:absolute;inset:0;background:#d6c7ad;border-radius:5px}
+.inner-light{position:absolute;inset:-25% 4% 35%;z-index:1;border-radius:50%;background:radial-gradient(ellipse at 50% 75%,#ffe7b4,#ffe7b400 66%);opacity:0;filter:blur(10px);transition:opacity 1.4s ease .55s}
+.letter-mini{position:absolute;inset:8% 7%;z-index:2;background:#faf4e7;display:grid;place-content:center;color:#6e604a;font:italic 22px Georgia;box-shadow:0 1px 8px #0002;transition:transform 1.5s var(--out) .75s}
+.letter-mini::before,.letter-mini::after{content:"";width:85px;height:1px;background:#cdbc9d;margin:15px auto}
+.front{position:absolute;inset:0;background:linear-gradient(140deg,#eadfc9,#d6c5a5);clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);border-radius:4px;z-index:3}
+.bottom-fold{position:absolute;inset:0;clip-path:polygon(0 100%,50% 40%,100% 100%);background:linear-gradient(#e4d5b9,#eee2cb);z-index:4}
+.sheen{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:4px;opacity:0;transition:opacity .6s ease;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,35%),#ffffff59,#ffffff00 46%)}
+.open:hover .sheen{opacity:1}
+.flap{position:absolute;inset:0 0 42%;background:linear-gradient(#efe5d2,#d5c4a4);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;z-index:6;
+  backface-visibility:visible;transition:transform 1.2s var(--out) .3s,filter 1s ease .3s,z-index 0s .85s}
+.seal{position:absolute;left:calc(50% - 21px);top:45%;width:42px;height:42px;z-index:7;transition:transform .5s var(--spring)}
+.open:hover .seal{transform:scale(1.12)}
+.seal::after{content:"";position:absolute;inset:-7px;border-radius:50%;box-shadow:0 0 22px 5px #cfae7866;opacity:0}
+.motion .seal::after{animation:seal-glow 3.4s ease-in-out infinite}
+.seal-half{position:absolute;inset:0;border-radius:49% 46% 50% 44%;display:grid;place-content:center;
+  background:radial-gradient(circle at 30% 25%,#9c6a3e,#5f3a1f);color:#f6e6c8;box-shadow:0 3px 5px #0003,inset 0 0 0 3px #d6a87544;font:italic 22px Georgia;
+  transition:transform 1s var(--out),opacity .6s ease .2s}
+.seal-half.l{clip-path:polygon(0 0,54% 0,46% 28%,57% 50%,44% 74%,52% 100%,0 100%)}
+.seal-half.r{clip-path:polygon(54% 0,100% 0,100% 100%,52% 100%,44% 74%,57% 50%,46% 28%)}
+
+/* sequencia de abertura */
+.intro .dim{transition:opacity .9s ease,filter .9s ease}
+.intro.opening .dim{opacity:.1;filter:blur(1.5px)}
+.intro.opening .envelope{animation-play-state:paused}
+.intro.opening .seal::after{animation:none}
+.intro.opening .seal-half.l{transform:translate(-30px,22px) rotate(-42deg);opacity:0}
+.intro.opening .seal-half.r{transform:translate(32px,26px) rotate(38deg);opacity:0}
+.intro.opening .flap{transform:rotateX(180deg);filter:brightness(.78);z-index:1}
+.intro.opening .inner-light{opacity:1}
+.intro.opening .letter-mini{transform:translateY(-66%) rotate(-3deg)}
+.intro.opening .envelope-glow{transform:translateX(-50%) scale(1.35);opacity:1.6}
+.intro.leaving .dim{opacity:0}
+.intro.leaving .dive{transform:scale(2.5) translateY(-6%);opacity:0;filter:blur(14px);
+  transition:transform 1.1s cubic-bezier(.55,0,.75,.2),opacity .8s ease .25s,filter 1s ease}
+.intro.fading{opacity:0;transition:opacity .7s ease}
+
+/* ---------- ponte ---------- */
+.bridge{position:fixed;inset:0;z-index:20;display:grid;place-content:center;text-align:center;background:var(--bg);padding:25px;transition:opacity .9s ease;cursor:pointer}
+.bridge.out{opacity:0;pointer-events:none}
+.bridge p{font:italic clamp(28px,5.4vw,54px)/1.4 Georgia,serif;margin:0}
+.bridge .b1,.bridge .b2{display:block}
+.bridge .b2{color:var(--gold);--base:1300ms}
+.bridge .w>span{display:inline-block;opacity:0;filter:blur(12px);transform:translateY(.3em);
+  transition:opacity 1.2s ease,filter 1.3s ease,transform 1.5s var(--out);transition-delay:calc(var(--i) * 140ms + var(--base,0ms))}
+.bridge.play .w>span{opacity:1;filter:none;transform:none}
+.bridge.play .b2{animation:glow 3.2s ease-in-out 2.4s}
+.bridge-skip{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);opacity:0}
+.bridge.play .bridge-skip{animation:fade 1s ease 1.8s forwards}
+
+/* ---------- leitura ---------- */
+.progress{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--gold);transform:scaleX(0);transform-origin:left;z-index:12}
+.progress-dot{position:fixed;top:-2px;left:-3px;width:6px;height:6px;border-radius:50%;background:var(--gold-2);z-index:13;will-change:transform}
+.reading-header{padding:28px 5vw;display:flex;justify-content:space-between;border-bottom:1px solid #d1b17b20}
+.reading-header span:last-child{font:italic 13px Georgia;color:#a6ada1}
+.chapter{min-height:85svh;display:flex;align-items:center;justify-content:center;padding:100px 24px;position:relative}
+.chapter-content{width:100%;max-width:660px}
+.chapter .num{font:italic 15px Georgia;color:var(--gold);display:flex;align-items:center;gap:14px;margin-bottom:30px}
+.chapter .num::before{content:"";width:34px;height:1px;background:var(--gold);transform-origin:left}
+.chapter h2{font-size:clamp(38px,6vw,66px);letter-spacing:-.04em;line-height:1.15;margin:0 0 38px;text-wrap:balance}
+.chapter p{font:clamp(18px,2vw,21px)/1.85 Georgia,serif;color:#c9cec2;margin:0 0 24px}
+.chapter .accent{color:var(--gold);font-style:italic}
+.chapter::after{content:"";position:absolute;bottom:0;left:calc(50% - 25px);width:50px;height:1px;background:#cfae7844}
+.scroll-cue{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:#a6ada1;display:flex;align-items:center;gap:15px;margin-top:45px}
+.scroll-cue::after{content:"";width:40px;height:1px;background:var(--gold)}
+.motion .scroll-cue::after{animation:cue 2.4s var(--ease) infinite;transform-origin:left}
+
+.quote-scene{min-height:100svh;text-align:center;display:grid;place-content:center;padding:100px 25px;background:radial-gradient(ellipse,#a17e3922,transparent 65%)}
+.quote-scene blockquote{font-size:clamp(42px,7vw,88px);max-width:1000px;line-height:1.16;letter-spacing:-.045em;margin:30px auto;text-wrap:balance;transform-origin:50% 60%}
+.quote-scene em{color:var(--gold);transition:text-shadow 1.6s ease}
+.quote-scene blockquote.lit-done em{text-shadow:0 0 36px #cfae7859}
+.quote-scene .line{display:block;width:1px;height:70px;background:linear-gradient(transparent,var(--gold));margin:auto;transform-origin:top}
+
+.memories{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:40px 0}
+.memory{border:1px solid #cfae7830;background:#ffffff03;transform:rotate(var(--r))}
+.memory-in{padding:28px 17px;transition:transform .6s var(--out),background .6s ease}
+.memory:hover .memory-in{transform:translateY(-6px);background:#ffffff06}
+.memory span{color:var(--gold);font:italic 30px Georgia}
+.memory p{font-size:16px;margin:20px 0 0;line-height:1.6}
+
+.paper-scene{background:var(--paper);color:#302e29;padding:100px 24px;position:relative}
+.paper-scene::before{content:"";position:absolute;top:-30px;left:0;width:100%;height:31px;background:var(--paper);clip-path:polygon(0 90%,8% 75%,17% 90%,28% 65%,38% 85%,46% 70%,57% 95%,69% 70%,78% 85%,87% 65%,100% 90%,100% 100%,0 100%)}
+.paper-scene .chapter-content{margin:auto}
+.paper-scene p{font:clamp(19px,2vw,23px)/1.85 Georgia,serif;margin:0 0 26px}
+.paper-scene blockquote{font-size:clamp(34px,6vw,62px);line-height:1.3;margin:50px 0;letter-spacing:-.04em}
+.paper-scene blockquote .ink{display:block}
+.paper-scene .eyebrow{color:#796341}
+
+.closing{min-height:90svh;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:100px 24px 150px}
+.closing h2{font:clamp(55px,10vw,120px)/1.05 Georgia,serif;letter-spacing:-.06em;margin:24px 0 40px}
+.closing h2 em{color:var(--gold)}
+.closing p{font:18px/1.7 Georgia,serif;color:#bdc2b6;max-width:430px}
+.signature{width:240px;height:85px;color:var(--gold);overflow:visible}
+.signature path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.signed-name{font:italic 29px Georgia!important;color:var(--ink)!important;margin:0}
+.closing .secondary{margin-top:42px}
+
+/* ---------- revelacoes (estado inicial so com JS) ---------- */
+.js .reveal{opacity:0;transition:opacity 1.2s var(--ease),transform 1.4s var(--ease),filter 1.2s ease}
+.motion .reveal{transform:translateY(34px);filter:blur(6px)}
+.reveal.seen{opacity:1;transform:none;filter:none}
+
+/* titulos: palavras sobem por tras de uma mascara */
+.motion [data-anim=mask] .w{display:inline-block;overflow:hidden;vertical-align:top;padding:.08em .05em .18em;margin:-.08em -.05em -.18em}
+.motion [data-anim=mask] .w>span{display:inline-block;transform:translateY(115%) rotate(6deg);transform-origin:0 100%;transition:transform 1.15s var(--out) calc(var(--i) * 70ms)}
+.motion [data-anim=mask].seen .w>span{transform:none}
+.js:not(.motion) [data-anim=mask],.js:not(.motion) [data-anim=lit]{opacity:0;transition:opacity .9s ease}
+.js:not(.motion) [data-anim=mask].seen,.js:not(.motion) [data-anim=lit].seen{opacity:1}
+/* traco de caneta sob a palavra em destaque */
+.js .chapter h2 .accent{background:linear-gradient(var(--gold),var(--gold)) 0 96%/0% 1.5px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;
+  transition:background-size 1.3s var(--out) var(--ul,900ms)}
+.js .chapter h2.seen .accent{background-size:100% 1.5px}
+
+.motion .chapter .num::before{transform:scaleX(0);transition:transform 1.1s var(--out) .15s}
+.motion .chapter .num.seen::before{transform:none}
+.motion .chapter::after{transform:scaleX(0);transition:transform 1.4s var(--out) .4s}
+.motion .chapter.seen::after{transform:none}
+.motion .quote-scene .line{transform:scaleY(0);transition:transform 1.4s var(--out)}
+.motion .quote-scene .line.seen{transform:none}
+
+/* frases grandes: palavras acendem conforme a rolagem (JS) */
+.motion [data-anim=lit] .w>span{display:inline-block;opacity:.12;transition:opacity .2s linear}
+
+/* lembrancas caem como fotos sobre a mesa */
+.js .memory{opacity:0;transition:opacity .7s ease,transform 1.25s var(--spring);transition-delay:calc(var(--k) * 170ms)}
+.motion .memory{transform:translateY(-52px) rotate(calc(var(--r) * 4)) scale(1.06)}
+.memory.seen{opacity:1;transform:rotate(var(--r))}
+
+/* folha de papel desliza; frase escrita como tinta */
+.motion .paper-scene{transform:translateY(90px);transition:transform 1.7s var(--out)}
+.motion .paper-scene.seen{transform:none}
+.motion .paper-scene blockquote .ink{clip-path:inset(-.25em 100% -.35em 0);transition:clip-path 1.8s cubic-bezier(.65,0,.35,1)}
+.motion .paper-scene blockquote .ink+.ink{transition-delay:1.15s}
+.motion .paper-scene blockquote.seen .ink{clip-path:inset(-.25em -3% -.35em 0)}
+
+/* "saudade." cai devagar, letra por letra */
+.motion .closing h2 em .ch{display:inline-block;opacity:0;transform:translateY(-.95em) rotate(calc(var(--rot) * 1deg));
+  transition:transform 1.9s cubic-bezier(.22,1,.36,1) calc(950ms + var(--i) * 115ms),opacity 1.4s ease calc(950ms + var(--i) * 115ms)}
+.motion .closing h2.seen em .ch{opacity:1;transform:none}
+
+/* assinatura desenhada */
+.motion .signature path{stroke-dasharray:650;stroke-dashoffset:650}
+.motion .sign-block.seen .signature path{animation:write 3s .4s ease forwards}
+.motion .signed-name{opacity:0;transform:translateY(8px);transition:opacity 1.2s ease 2.9s,transform 1.4s var(--out) 2.9s}
+.motion .sign-block.seen .signed-name{opacity:1;transform:none}
+
+/* ---------- controles ---------- */
+.toolbar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border:1px solid #cfae7833;border-radius:30px;
+  background:#17201be8;backdrop-filter:blur(18px);z-index:15;max-width:calc(100vw - 24px);box-shadow:0 10px 35px #0003}
+.motion .toolbar{animation:bar-in .9s var(--out) .8s backwards}
+.toolbar button,.upload-label{padding:11px 14px;font-size:11px;white-space:nowrap;border-radius:22px;transition:background-color .2s ease,transform .16s var(--out)}
+.toolbar button:hover,.upload-label:hover{background:#ffffff0b}
+.toolbar button:active,.upload-label:active{transform:scale(.97)}
+.toolbar button[aria-pressed=true]{color:var(--gold)}
+.upload-label{cursor:pointer;color:#b8beb1;position:relative}
+.upload-label input{position:absolute;width:1px;height:1px;opacity:0}
+.sound-bars{display:inline-flex;gap:2px;align-items:center;height:12px;margin-right:6px}
+.sound-bars i{display:block;background:var(--gold);height:3px;width:2px}
+.motion .playing .sound-bars i{animation:bars .9s ease-in-out infinite alternate}
+.sound-bars i:nth-child(2){animation-delay:-.4s}
+.sound-bars i:nth-child(3){animation-delay:-.7s}
+.status{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);font-size:11px;text-align:center;color:#e3d3b6;z-index:15;background:#151c1be8;padding:8px 15px;border-radius:8px;max-width:90vw}
+.skip{position:fixed;top:10px;left:10px;transform:translateY(-160%);z-index:30;background:var(--paper);color:#222;padding:12px}
+.skip:focus{transform:none}
+
+/* ---------- keyframes ---------- */
+@keyframes appear{from{opacity:0;transform:translateY(22px);filter:blur(8px)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes env-in{from{opacity:0;transform:translateY(-50px) scale(.9) rotate(-5deg);filter:blur(12px)}}
+@keyframes char-in{from{opacity:0;transform:translateY(.5em) rotate(8deg);filter:blur(12px)}}
+@keyframes float{50%{transform:translateY(-9px) rotate(-1deg)}}
+@keyframes pulse{50%{opacity:.4}}
+@keyframes breathe{50%{opacity:.55;transform:translateX(-50%) scale(.92)}}
+@keyframes seal-glow{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes light{to{transform:translate(60vw,10vh)}}
+@keyframes glow{50%{text-shadow:0 0 32px #cfae7880}}
+@keyframes cue{0%{transform:scaleX(0);opacity:1}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+@keyframes bars{to{height:12px}}
+@keyframes write{to{stroke-dashoffset:0}}
+@keyframes bar-in{from{opacity:0;transform:translate(-50%,24px)}}
+
+@media(max-width:600px){
+  .topbar{top:22px}.topbar span:last-child{font-size:10px}
+  .intro{padding-top:100px}.envelope-wrap{margin-top:34px}
+  .memories{grid-template-columns:1fr;gap:20px}
+  .memory-in{padding:22px;display:flex;gap:20px;align-items:center}.memory p{margin:0}
+  .chapter{min-height:auto;padding:95px 26px}.chapter:first-of-type{min-height:90svh}
+  .toolbar button,.upload-label{padding:10px;font-size:10px}
+  .reading-header{padding:25px}.paper-scene{padding:85px 26px}.closing{min-height:85svh}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="ambient" aria-hidden="true">
+  <div class="par" data-speed="-0.06"><div class="orb"></div></div>
+  <div class="par" data-speed="0.05"><div class="orb two"></div></div>
+</div>
+<div class="cursor-light" id="cursor-light" aria-hidden="true"></div>
+<a class="skip" href="#reading">Ir para a carta</a>
+
+<!-- ===================== ABERTURA ===================== -->
+<section class="intro" id="intro" aria-label="Uma carta para vocês">
+  <header class="topbar dim in" style="--d:.05s"><span class="eyebrow">Uma carta. Um até logo.</span><span>DE VINICIUS, COM CARINHO</span></header>
+  <p class="eyebrow dim in" style="--d:.15s">Tem coisas que merecem ser ditas com calma.</p>
+  <h1 class="dim" data-anim="title">Antes <em>de ir.</em></h1>
+  <p class="sub dim in" style="--d:1.05s">Deixei um pedacinho de mim aqui.</p>
+
+  <div class="envelope-wrap in" style="--d:1.2s">
+    <div class="dive">
+      <button class="open" id="open" type="button" aria-label="Abrir a carta de Vinicius">
+        <span class="envelope-glow" aria-hidden="true"></span>
+        <div class="tilt" id="tilt" aria-hidden="true">
+          <div class="press">
+            <div class="envelope">
+              <div class="back"></div>
+              <div class="inner-light"></div>
+              <div class="letter-mini">Para vocês.</div>
+              <div class="flap"></div>
+              <div class="front"></div>
+              <div class="bottom-fold"></div>
+              <div class="sheen" id="sheen"></div>
+              <div class="seal" id="seal"><div class="seal-half l">V</div><div class="seal-half r">V</div></div>
+            </div>
+          </div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <p class="hint dim" style="--d:2s">TOQUE NO ENVELOPE PARA ABRIR</p>
+  <div class="phones dim in" style="--d:2.2s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 13H2v7h4v-7Zm16 0h2v7h-4v-7Z"/></svg><span>Coloque seus fones. Reserve um instante só para isso.</span></div>
+  <button class="secondary dim in" style="--d:2.35s" id="silent" type="button">Prefiro ler em silêncio</button>
+  <div class="intro-footer dim in" style="--d:2.5s">Sem pressa. Essa carta é para você.</div>
+</section>
+
+<!-- ===================== PONTE ===================== -->
+<div class="bridge" id="bridge" hidden aria-hidden="true">
+  <p><span class="b1" data-split="word">Algumas pessoas passam.</span><span class="b2" data-split="word">Outras ficam na gente.</span></p>
+  <span class="bridge-skip">Toque para continuar</span>
+</div>
+
+<!-- ===================== CARTA ===================== -->
+<main id="reading" hidden tabindex="-1">
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <div class="progress-dot" id="progress-dot" aria-hidden="true"></div>
+  <header class="reading-header"><span class="eyebrow">Antes de ir.</span><span>para quem dividiu os dias comigo</span></header>
+
+  <section class="chapter" data-observe><div class="chapter-content">
+    <span class="num reveal">01 / O que fica</span>
+    <h2 data-anim="mask">É estranho quando a rotina começa a virar <span class="accent">lembrança.</span></h2>
+    <p class="reveal">Pessoal,</p>
+    <p class="reveal">A gente chega para trabalhar, resolve uma coisa, corre atrás de outra, conversa no meio da correria… e quase nunca para para perceber o quanto aquelas pessoas já fazem parte dos nossos dias.</p>
+    <p class="reveal">Acho que a despedida faz a gente perceber.</p>
+    <div class="scroll-cue reveal">Continue no seu tempo</div>
+  </div></section>
+
+  <section class="chapter" data-observe><div class="chapter-content">
+    <span class="num reveal">02 / Um novo começo</span>
+    <h2 data-anim="mask">Dia 7, um novo lugar.<br>Mas vocês <span class="accent">vão comigo.</span></h2>
+    <p class="reveal">No dia 7, começo uma nova etapa em outro lugar. Estou feliz por esse começo. E, ao mesmo tempo, já sinto saudade de coisas que ainda estão acontecendo.</p>
+    <div class="memories">
+      <div class="memory" data-observe style="--r:-3deg;--k:0"><div class="memory-in"><span>01.</span><p>De chegar e encontrar vocês.</p></div></div>
+      <div class="memory" data-observe style="--r:2deg;--k:1"><div class="memory-in"><span>02.</span><p>De ter com quem dividir um dia difícil.</p></div></div>
+      <div class="memory" data-observe style="--r:-2deg;--k:2"><div class="memory-in"><span>03.</span><p>De uma conversa qualquer que deixava tudo mais leve.</p></div></div>
+    </div>
+    <p class="reveal">Eu queria agradecer antes que a correria dos últimos dias engolisse o que merece ser dito com calma.</p>
+  </div></section>
+
+  <section class="quote-scene"><div>
+    <span class="line" data-observe aria-hidden="true"></span>
+    <p class="eyebrow reveal">Entre tudo o que vivi aqui,</p>
+    <blockquote data-anim="lit">vou levar principalmente<br><em>as pessoas.</em></blockquote>
+  </div></section>
+
+  <section class="chapter" data-observe><div class="chapter-content">
+    <span class="num reveal">03 / Obrigado por tanto</span>
+    <h2 data-anim="mask">Pelos gestos pequenos.<br>Pela diferença <span class="accent">enorme.</span></h2>
+    <p class="reveal">Obrigado pela companhia. Pela ajuda. Pela paciência. Pelas risadas. Por cada gesto de carinho que talvez tenha parecido pequeno para quem fez, mas fez diferença para mim.</p>
+    <p class="reveal">Criei este sistema com vontade de contribuir, de facilitar nossa rotina e de ajudar vocês de alguma forma. Em cada ajuste, havia um pouco do meu tempo, das minhas ideias e da minha vontade de fazer dar certo.</p>
+    <p class="reveal">Hoje, quis usar esse mesmo espaço para deixar algo mais pessoal: meu agradecimento.</p>
+    <p class="reveal">Talvez, daqui a um tempo, vocês abram uma tela dessas e lembrem de mim. Se acontecer, espero que venha junto uma lembrança boa. Uma conversa, uma risada, algum momento que a gente dividiu.</p>
+  </div></section>
+
+  <section class="quote-scene"><div>
+    <span class="line" data-observe aria-hidden="true"></span>
+    <span class="eyebrow reveal">Se vocês vão lembrar, eu não sei.</span>
+    <blockquote data-anim="lit">Eu sei que<br><em>vou lembrar.</em></blockquote>
+  </div></section>
+
+  <section class="chapter" data-observe><div class="chapter-content">
+    <span class="num reveal">04 / Daqui para a frente</span>
+    <h2 data-anim="mask">Que a vida seja<br><span class="accent">generosa com vocês.</span></h2>
+    <p class="reveal">Vou torcer pelas conquistas de vocês. Pelas metas alcançadas, pelas oportunidades que aparecerem e por tudo aquilo que cada um deseja realizar fora daqui também.</p>
+    <p class="reveal">Não sei se consegui demonstrar todos os dias, então quero deixar escrito agora:</p>
+  </div></section>
+
+  <section class="paper-scene" id="paper" data-observe><div class="chapter-content">
+    <span class="eyebrow reveal">Se guardar uma frase, que seja esta.</span>
+    <blockquote data-observe><span class="ink">Vocês fizeram diferença</span><span class="ink">na minha vida.</span></blockquote>
+    <p class="reveal">Obrigado por terem feito parte dessa etapa. Foi muito bom dividir um pedaço do caminho com vocês.</p>
+    <p class="reveal">E, quando eu já estiver na rotina nova, sei que alguma coisa pequena vai me fazer pensar:</p>
+    <p class="reveal"><em>“Isso aqui eu precisava contar para o pessoal.”</em></p>
+  </div></section>
+
+  <footer class="closing">
+    <p class="eyebrow reveal">E é bem nessa hora que…</p>
+    <h2 data-anim="mask">vai bater<br><em>saudade.</em></h2>
+    <div class="sign-block" id="sign-block" data-observe>
+      <p>Com carinho,</p>
+      <svg class="signature" id="signature" viewBox="0 0 240 85" aria-hidden="true"><path d="M15 15q15 70 27 45L76 9M47 58q20-35 10 0t21-7q8-15 0 8t15-13q8-10 2 6t16-9q10 0-2 15t21-9q8-22-4-9t3 19q13 4 21-14t-7-3q-3 12 10 9t16-8q9-8 0 8t18-9q10-12 2 4t19-8M32 74q90-17 183-5"/></svg>
+      <p class="signed-name">Vinicius</p>
+    </div>
+    <button class="secondary" id="again" type="button">Guardar mais uma vez na memória ↗</button>
+  </footer>
+</main>
+
+<div class="toolbar" id="toolbar" hidden role="group" aria-label="Controles da experiência">
+  <button id="sound" type="button" aria-pressed="false"><span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="sound-text">Ativar som</span></button>
+  <button id="auto" type="button" aria-pressed="false">Leitura automática</button>
+  <label class="upload-label">Sua música<input id="music" type="file" accept="audio/*" aria-label="Escolher uma música do seu dispositivo"></label>
+</div>
+<div class="status" id="status" role="status" hidden></div>
+<noscript><p style="padding:30px">Ative o JavaScript para abrir esta experiência.</p></noscript>
+
+<script>
+/* =========================================================
+   CONFIGURAÇÃO
+   trilha: caminho de um MP3 com licença de uso (ex.: "piano.mp3" nesta pasta).
+           Vazio = piano sintetizado no próprio navegador (sem arquivo).
+   ========================================================= */
+const CONFIG = { trilha: "", volume: 0.22 };
+
+const $ = (id) => document.getElementById(id);
+const FULL = document.documentElement.classList.contains("motion");
+const FINE = matchMedia("(pointer: fine)").matches;
+const MOBILE = innerWidth < 600;
+const intro = $("intro");
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+/* ---------- divide texto em palavras/letras (acessível: o leitor de tela lê o texto inteiro) ---------- */
+function split(el, unit, { skip = null, a11y = true } = {}) {
+  const original = el.textContent.replace(/\s+/g, " ").trim();
+  let i = 0;
+  const walk = (node) => {
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        for (const part of child.textContent.split(/(\s+)/)) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) { frag.append(document.createTextNode(" ")); continue; }
+          if (unit === "char") {
+            const wd = document.createElement("span"); wd.className = "wd";
+            for (const ch of part) {
+              const s = document.createElement("span"); s.className = "ch"; s.textContent = ch;
+              s.style.setProperty("--i", i++); s.style.setProperty("--rot", Math.round((Math.random() - 0.5) * 50));
+              wd.append(s);
+            }
+            frag.append(wd);
+          } else {
+            const w = document.createElement("span"); w.className = "w";
+            const inner = document.createElement("span"); inner.textContent = part; inner.style.setProperty("--i", i++);
+            w.append(inner); frag.append(w);
+          }
+        }
+        child.replaceWith(frag);
+      } else if (child.nodeType === 1 && child.tagName !== "BR" && !(skip && child.matches(skip))) {
+        walk(child);
+      }
+    }
+  };
+  walk(el);
+  if (a11y) {
+    const visual = document.createElement("span"); visual.setAttribute("aria-hidden", "true");
+    while (el.firstChild) visual.append(el.firstChild);
+    const sr = document.createElement("span"); sr.className = "sr-only"; sr.textContent = original;
+    el.append(visual, sr);
+  }
+  return i;
+}
+
+if (FULL) {
+  split(document.querySelector('[data-anim="title"]'), "char");
+  document.querySelectorAll("[data-split=word]").forEach((el) => split(el, "word"));
+  const closingTitle = document.querySelector(".closing h2");
+  split(closingTitle.querySelector("em"), "char", { a11y: false });
+  split(closingTitle, "word", { skip: "em" });
+  document.querySelectorAll('.chapter h2[data-anim="mask"]').forEach((h) => {
+    const n = split(h, "word");
+    h.style.setProperty("--ul", `${n * 70 + 650}ms`); // traço dourado depois das palavras
+  });
+  document.querySelectorAll('[data-anim="lit"]').forEach((q) => { split(q, "word"); q._w = [...q.querySelectorAll(".w > span")]; });
+}
+
+/* ---------- partículas (poeira, faíscas do lacre, brasas da assinatura) ---------- */
+const FX = (() => {
+  const nada = { burst() {}, embers() {}, start() {}, setPaper() {} };
+  const canvas = $("fx");
+  if (!FULL || !canvas.getContext) { canvas.remove(); return nada; }
+  const g = canvas.getContext("2d");
+  let W = 0, H = 0, running = false, px = -9999, py = -9999, paper = null;
+  const P = [];
+  const resize = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize(); addEventListener("resize", resize);
+  const dust = (inicio) => ({ k: "d", x: Math.random() * W, y: inicio ? Math.random() * H : H + 12, vy: -(0.12 + Math.random() * 0.32),
+    s: 0.5 + Math.random() * 1.4, a: 0.12 + Math.random() * 0.36, ph: Math.random() * 6.28, sw: 0.2 + Math.random() * 0.5 });
+  for (let i = 0; i < (MOBILE ? 24 : 46); i++) P.push(dust(true));
+  if (FINE) addEventListener("pointermove", (e) => { px = e.clientX; py = e.clientY; }, { passive: true });
+
+  const ponto = (x, y, s, a, quente) => {
+    g.fillStyle = quente ? `rgba(255,238,205,${a})` : `rgba(236,209,161,${a})`;
+    g.beginPath(); g.arc(x, y, s, 0, 6.283); g.fill();
+    g.fillStyle = `rgba(207,174,120,${a * 0.17})`;
+    g.beginPath(); g.arc(x, y, s * 3.4, 0, 6.283); g.fill();
+  };
+  function frame() {
+    if (document.hidden) { running = false; return; }
+    g.clearRect(0, 0, W, H);
+    g.save();
+    if (paper) { // a poeira não flutua sobre a folha de papel
+      const r = paper.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < H) { g.beginPath(); g.rect(0, 0, W, H); g.rect(r.left, r.top - 32, r.width, r.height + 32); g.clip("evenodd"); }
+    }
+    g.globalCompositeOperation = "lighter";
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i];
+      if (p.k === "d") {
+        p.ph += 0.012; p.x += Math.sin(p.ph) * p.sw * 0.3; p.y += p.vy;
+        const dx = p.x - px, dy = p.y - py, d2 = dx * dx + dy * dy;
+        if (d2 < 16000) { const d = Math.sqrt(d2) || 1, f = ((16000 - d2) / 16000) * 1.1; p.x += (dx / d) * f; p.y += (dy / d) * f; }
+        if (p.y < -12) Object.assign(p, dust(false));
+        ponto(p.x, p.y, p.s, p.a * (0.6 + 0.4 * Math.sin(p.ph * 3)));
+      } else if (p.k === "s") {
+        p.life++; p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.09; p.x += p.vx; p.y += p.vy;
+        const k = 1 - p.life / p.max;
+        if (k <= 0) { P.splice(i, 1); continue; }
+        ponto(p.x, p.y, p.s * (0.5 + k * 0.7), k, true);
+      } else {
+        if (p.delay > 0) { p.delay--; continue; }
+        p.life++; p.ph += 0.03; p.x += p.vx + Math.sin(p.ph) * 0.25; p.y += p.vy;
+        const k = p.life / p.max;
+        if (k >= 1) { P.splice(i, 1); continue; }
+        ponto(p.x, p.y, p.s, (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85) * 0.85);
+      }
+    }
+    g.restore();
+    requestAnimationFrame(frame);
+  }
+  const start = () => { if (!running && !document.hidden) { running = true; requestAnimationFrame(frame); } };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
+  return {
+    start,
+    setPaper(el) { paper = el; },
+    burst(x, y, n) { // faíscas do lacre
+      for (let i = 0; i < n; i++) {
+        const ang = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5, sp = 2.4 + Math.random() * 7.2;
+        P.push({ k: "s", x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, s: 0.8 + Math.random() * 2, life: 0, max: 70 + Math.random() * 80 });
+      }
+      start();
+    },
+    embers(x, y, n) { // brasas que sobem da assinatura
+      for (let i = 0; i < n; i++) P.push({ k: "e", x: x + (Math.random() - 0.5) * 180, y: y + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 0.3,
+        vy: -(0.35 + Math.random() * 0.9), s: 0.8 + Math.random() * 1.8, life: 0, max: 190 + Math.random() * 210, ph: Math.random() * 6.28, delay: Math.random() * 100 });
+      start();
+    },
+  };
+})();
+FX.start();
+
+/* ---------- envelope inclina com o mouse + reflexo no papel ---------- */
+const tiltEl = $("tilt"), sheen = $("sheen");
+let alvoX = 0, alvoY = 0, curX = 0, curY = 0, tiltRaf = null, tiltAtivo = FULL && FINE;
+function tiltLoop() {
+  curX += (alvoX - curX) * 0.08; curY += (alvoY - curY) * 0.08;
+  tiltEl.style.transform = `perspective(900px) rotateY(${curX.toFixed(2)}deg) rotateX(${curY.toFixed(2)}deg)`;
+  sheen.style.setProperty("--mx", `${50 + curX * 3.6}%`); sheen.style.setProperty("--my", `${35 - curY * 3.6}%`);
+  tiltRaf = Math.abs(alvoX - curX) + Math.abs(alvoY - curY) > 0.02 ? requestAnimationFrame(tiltLoop) : null;
+}
+if (tiltAtivo) {
+  intro.addEventListener("pointermove", (e) => {
+    if (!tiltAtivo) return;
+    const r = tiltEl.getBoundingClientRect();
+    alvoX = clamp((e.clientX - (r.left + r.width / 2)) / r.width, -1.2, 1.2) * 16;
+    alvoY = clamp((e.clientY - (r.top + r.height / 2)) / r.height, -1.2, 1.2) * -13;
+    if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltLoop);
+  });
+  intro.addEventListener("pointerleave", () => { alvoX = alvoY = 0; if (!tiltRaf && tiltAtivo) tiltRaf = requestAnimationFrame(tiltLoop); });
+}
+function pararTilt() {
+  tiltAtivo = false; cancelAnimationFrame(tiltRaf); tiltRaf = null;
+  tiltEl.style.transition = "transform .6s cubic-bezier(.16,1,.3,1)"; tiltEl.style.transform = "perspective(900px)";
+}
+
+/* ---------- luz que segue o cursor (vela) ---------- */
+if (FULL && FINE) {
+  const luz = $("cursor-light");
+  let lx = innerWidth / 2, ly = innerHeight / 2, tx = lx, ty = ly, raf = null;
+  const loop = () => { lx += (tx - lx) * 0.12; ly += (ty - ly) * 0.12; luz.style.transform = `translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px)`;
+    raf = Math.abs(tx - lx) + Math.abs(ty - ly) > 0.4 ? requestAnimationFrame(loop) : null; };
+  addEventListener("pointermove", (e) => { tx = e.clientX; ty = e.clientY; luz.classList.add("on"); if (!raf) raf = requestAnimationFrame(loop); }, { passive: true });
+  document.addEventListener("pointerleave", () => luz.classList.remove("on"));
+}
+
+/* ---------- som: piano sintetizado (harmônicos + reverb) ou arquivo ---------- */
+let ctx, master, scheduler, audio, url, playing = false, toastTimer, passo = 0;
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function say(text) { $("status").textContent = text; $("status").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => ($("status").hidden = true), 4500); }
+function soundUI() { $("sound").setAttribute("aria-pressed", String(playing)); $("sound-text").textContent = playing ? "Pausar som" : "Ativar som"; $("sound").classList.toggle("playing", playing); }
+function reverb(seg, decay) {
+  const len = Math.floor(ctx.sampleRate * seg), b = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+  return b;
+}
+function montarSynth() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) throw new Error("sem audio");
+  ctx = new AC();
+  master = ctx.createGain(); master.gain.value = CONFIG.volume;
+  const comp = ctx.createDynamicsCompressor(), verb = ctx.createConvolver(), wet = ctx.createGain();
+  verb.buffer = reverb(3.4, 2.6); wet.gain.value = 0.5;
+  master.connect(comp); master.connect(verb); verb.connect(wet); wet.connect(comp); comp.connect(ctx.destination);
+}
+function piano(freq, t, dur = 4, vel = 0.1) {
+  const out = ctx.createGain(), lp = ctx.createBiquadFilter();
+  out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vel, t + 0.012);
+  out.gain.exponentialRampToValueAtTime(vel * 0.32, t + 0.4); out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  lp.type = "lowpass"; lp.frequency.setValueAtTime(Math.min(5200, freq * 8), t); lp.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 2), t + dur);
+  lp.connect(out); out.connect(master);
+  for (const [mult, ganho, tipo] of [[1, 1, "sine"], [2, 0.34, "sine"], [3, 0.11, "triangle"], [4, 0.045, "sine"]]) {
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = tipo; o.frequency.value = freq * mult; o.detune.value = (Math.random() - 0.5) * 6; og.gain.value = ganho;
+    o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + 0.05);
+  }
+}
+const PROGRESSAO = [[48, 52, 55, 59, 64], [45, 48, 52, 55, 60], [41, 45, 48, 52, 57], [43, 47, 50, 55, 59]]; // Cmaj7 · Am7 · Fmaj7 · G
+function frase() {
+  const t = ctx.currentTime + 0.06, ac = PROGRESSAO[passo++ % 4];
+  piano(mtof(ac[0] - 12), t, 6, 0.09);
+  ac.slice(1).forEach((m, i) => piano(mtof(m), t + 0.45 + i * 0.55, 4.6, 0.065));
+  if (passo % 2 === 0) piano(mtof(ac[4] + 12), t + 2.7, 4.2, 0.045);
+}
+function nota(m) { // pontuação discreta (lacre, frases grandes, assinatura) — só com o piano sintetizado
+  if (!playing || !ctx || audio) return;
+  const t = ctx.currentTime + 0.02; piano(mtof(m), t, 5, 0.05); piano(mtof(m + 7), t + 0.2, 5, 0.035);
+}
+async function startSound() {
+  try {
+    if (audio) { await audio.play(); }
+    else { if (!ctx) montarSynth(); await ctx.resume(); frase(); clearInterval(scheduler); scheduler = setInterval(frase, 4800); }
+    playing = true; soundUI();
+  } catch (e) { playing = false; soundUI(); say("Não foi possível tocar o áudio. Você pode escolher outro arquivo ou seguir em silêncio."); }
+}
+function pauseSound() { clearInterval(scheduler); if (audio) audio.pause(); if (ctx && ctx.state === "running") ctx.suspend(); playing = false; soundUI(); }
+if (CONFIG.trilha) {
+  audio = new Audio(CONFIG.trilha); audio.loop = true; audio.volume = CONFIG.volume;
+  audio.addEventListener("error", () => { pauseSound(); say("A música não carregou. Escolha outro arquivo em “Sua música”."); });
+}
+$("sound").onclick = () => (playing ? pauseSound() : startSound());
+$("music").onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  pauseSound(); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(file);
+  audio = new Audio(url); audio.loop = true; audio.volume = CONFIG.volume;
+  audio.addEventListener("error", () => { pauseSound(); say("Esse formato não pôde ser reproduzido. Tente um MP3."); });
+  await startSound(); if (playing) say("Sua música está tocando. O arquivo fica apenas neste dispositivo.");
+};
+
+/* ---------- revelações conforme a leitura ---------- */
+const paperEl = $("paper"), signBlock = $("sign-block");
+const OBSERVAR = '.reveal,[data-observe],[data-anim="mask"],[data-anim="lit"]';
+const io = "IntersectionObserver" in window ? new IntersectionObserver((entradas) => {
+  for (const e of entradas) {
+    if (!e.isIntersecting) continue;
+    e.target.classList.add("seen"); io.unobserve(e.target);
+    if (e.target === signBlock && FULL) setTimeout(() => { // brasas quando a assinatura termina de ser desenhada
+      const r = $("signature").getBoundingClientRect();
+      if (r.bottom > 0 && r.top < innerHeight) { FX.embers(r.left + r.width / 2, r.top + r.height * 0.55, MOBILE ? 26 : 46); nota(79); }
+    }, 3200);
+  }
+}, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" }) : null;
+document.querySelectorAll(OBSERVAR).forEach((el) => (io ? io.observe(el) : el.classList.add("seen")));
+
+/* ---------- rolagem: progresso, frases que acendem, profundidade do fundo ---------- */
+const litEls = FULL ? [...document.querySelectorAll('[data-anim="lit"]')] : [];
+const pars = FULL ? [...document.querySelectorAll(".par")].map((el) => [el, Number(el.dataset.speed)]) : [];
+let ticking = false;
+function aoRolar() {
+  ticking = false;
+  const total = document.documentElement.scrollHeight - innerHeight, p = total > 0 ? clamp(scrollY / total, 0, 1) : 0;
+  $("progress").style.transform = `scaleX(${p})`;
+  $("progress-dot").style.transform = `translateX(${(p * innerWidth).toFixed(1)}px)`;
+  for (const [el, s] of pars) el.style.transform = `translate3d(0,${(scrollY * s).toFixed(1)}px,0)`;
+  for (const q of litEls) {
+    const r = q.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) continue;
+    const prog = clamp((innerHeight * 0.9 - r.top) / (innerHeight * 0.55), 0, 1), n = q._w.length;
+    q._w.forEach((w, i) => { w.style.opacity = (0.12 + 0.88 * clamp(prog * (n + 1) - i, 0, 1)).toFixed(3); });
+    q.style.transform = `scale(${(0.965 + 0.035 * prog).toFixed(4)})`;
+    if (prog >= 1 && !q.classList.contains("lit-done")) { q.classList.add("lit-done"); nota(76); }
+  }
+}
+addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(aoRolar); } }, { passive: true });
+addEventListener("resize", aoRolar);
+
+/* ---------- abertura: lacre quebra → aba abre → carta sobe → mergulho → ponte ---------- */
+let opened = false;
+function tocarPonte() {
+  return new Promise((resolve) => {
+    const b = $("bridge");
+    b.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add("play")));
+    let fim = false;
+    const terminar = () => {
+      if (fim) return; fim = true; clearTimeout(timer); removeEventListener("keydown", tecla);
+      b.classList.add("out"); setTimeout(() => { b.hidden = true; resolve(); }, 900);
+    };
+    const tecla = (e) => { if (["Enter", " ", "Escape"].includes(e.key)) { e.preventDefault(); terminar(); } };
+    const timer = setTimeout(terminar, 5000);
+    b.addEventListener("click", terminar, { once: true });
+    addEventListener("keydown", tecla);
+  });
+}
+function mostrarCarta() {
+  intro.hidden = true;
+  document.body.classList.add("lendo");
+  $("reading").hidden = false; $("toolbar").hidden = false;
+  window.scrollTo({ top: 0, behavior: "instant" });
+  $("reading").focus({ preventScroll: true });
+  FX.setPaper(paperEl);
+  aoRolar();
+}
+async function openLetter({ silent = false, skip = false } = {}) {
+  if (opened) return;
+  opened = true;
+  $("open").disabled = true; $("silent").disabled = true;
+  if (tiltAtivo) pararTilt();
+  if (!silent) startSound();
+  if (!skip && FULL) {
+    intro.classList.add("opening");
+    const s = $("seal").getBoundingClientRect();
+    setTimeout(() => { FX.burst(s.left + s.width / 2, s.top + s.height / 2, MOBILE ? 60 : 95); nota(84); }, 140);
+    await wait(2300);
+    intro.classList.add("leaving");
+    await wait(1050);
+    intro.hidden = true;
+    await tocarPonte();
+  } else if (!skip) {
+    intro.classList.add("fading");
+    await wait(700);
+  }
+  mostrarCarta();
+}
+$("open").onclick = () => openLetter();
+$("silent").onclick = () => openLetter({ silent: true });
+document.querySelector(".skip").onclick = (e) => { e.preventDefault(); openLetter({ silent: true, skip: true }); };
+
+/* ---------- leitura automática (opcional, do exemplo original) ---------- */
+let auto = false, autoFrame, ultimo = 0;
+function stopAuto() { auto = false; cancelAnimationFrame(autoFrame); $("auto").setAttribute("aria-pressed", "false"); $("auto").textContent = "Leitura automática"; }
+function tick(t) {
+  if (!auto) return;
+  if (ultimo) window.scrollBy(0, Math.min(t - ultimo, 80) * 0.019);
+  ultimo = t;
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 3) { stopAuto(); return; }
+  autoFrame = requestAnimationFrame(tick);
+}
+$("auto").onclick = () => {
+  if (auto) { stopAuto(); return; }
+  if (!FULL) { say("A rolagem automática está desativada pela sua preferência por movimento reduzido."); return; }
+  auto = true; ultimo = 0; $("auto").setAttribute("aria-pressed", "true"); $("auto").textContent = "Pausar leitura";
+  autoFrame = requestAnimationFrame(tick);
+};
+for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(ev, (e) => { if (auto && !$("auto").contains(e.target)) stopAuto(); }, { passive: true });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stopAuto(); if (playing) pauseSound(); } });
+$("again").onclick = () => { stopAuto(); window.scrollTo({ top: 0, behavior: FULL ? "smooth" : "instant" }); };
+</script>
+</body>
+</html>
